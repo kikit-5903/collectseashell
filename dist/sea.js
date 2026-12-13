@@ -66,7 +66,7 @@ function unlock(){
  }
 }
 function play(i,v){
- if((mode!=='gift'&&!audition)||muted)return
+ if(total()<2||(mode!=='gift'&&!audition)||muted)return
  const token=++attempt
  let src,g
  if(!buffers[i]||audio?.state!=='running'){
@@ -97,6 +97,7 @@ function quiet(){
 }
 function hit(v){let now=performance.now();if(v<.09||now-last<290||muted)return;last=now;play(v>1.35?1:0,Math.min(.95,.21+v*.34))}
 function sustain(v,dt){
+ if(total()<2){quiet();return}
  steady=v>.105?steady+dt:0
  if(!bed&&steady>.72&&!blocked)bed=play(2,.001)
  if(bed){let vol=Math.min(.23,v*.16);if(bed.g)bed.g.gain.setTargetAtTime(vol,audio.currentTime,.2);else bed.src.media.volume=vol;if(v<.025){bed.src.stop();bed=null}}
