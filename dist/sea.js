@@ -8,7 +8,7 @@ function reset(m,html){
 const speaker=()=>btn('<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 9H7L12 5V19L7 15H3Z"/><path id="waves" d="'+waves()+'"/></svg>','mute()','sound')
 function waves(){return muted||blocked?'M16 9L22 15M22 9L16 15':'M16 8Q19 12 16 16M19 5Q25 12 19 19'}
 let openingSound,audio,master,buffers=[],sounds=['seashell-wind-chime','seashell-clatter-short-preview','shellchimes3-preview'],bed,last=-999,steady=0
-let media=[],blocked=false,sessionType=null,attempt=0
+let motionLevel=0,voices=[],media=[],blocked=false,sessionType=null,attempt=0
 function showSound(){
  const button=$('.sound')
  if(!button)return
@@ -19,13 +19,13 @@ function showSound(){
 function auditionToggle(){
  audition=!audition||blocked
  muted=!audition;blocked=false
- if(audition){unlock();play(0,.54)}else quiet()
+ if(audition)unlock();else quiet()
  showSound()
 }
 function mute(){
  muted=blocked?false:!muted;blocked=false
  if(muted)quiet()
- else {unlock();play(0,.5)}
+ else unlock()
  showSound()
 }
 function prepareMedia(){
@@ -66,7 +66,7 @@ function unlock(){
  }
 }
 function play(i,v){
- if(total()<2||(mode!=='gift'&&!audition)||muted)return
+ if(total()<2||motionLevel<.025||(mode!=='gift'&&!audition)||muted)return
  const token=++attempt
  let src,g
  if(!buffers[i]||audio?.state!=='running'){
@@ -84,9 +84,17 @@ function play(i,v){
  if(i!==2){g.gain.setTargetAtTime(0,audio.currentTime+.65,.25);src.stop(audio.currentTime+2)}
  if(blocked){blocked=false;showSound()}
  }
- return {src,g}
+ const voice={src,g,base:v}
+ voices.push(voice)
+ if(g)src.onended=()=>{voices=voices.filter(other=>other!==voice);g.disconnect()}
+ return voice
+}
+function stopVoices(){
+ for(const voice of voices){try{voice.src.stop()}catch{}}
+ voices=[];media.forEach(el=>el.pause());bed=null;steady=0
 }
 function quiet(){
+ motionLevel=0;stopVoices()
  attempt++;if(master)master.gain.value=0
  bed?.src.stop();bed=null;steady=0;last=-999
  media.forEach(el=>el.pause())
@@ -97,10 +105,14 @@ function quiet(){
 }
 function hit(v){let now=performance.now();if(v<.09||now-last<290||muted)return;last=now;play(v>1.35?1:0,Math.min(.95,.21+v*.34))}
 function sustain(v,dt){
- if(total()<2){quiet();return}
+ motionLevel=total()>=2?v:0
+ const level=Math.min(1,Math.max(0,(motionLevel-.025)/.5))
+ if(master)master.gain.setTargetAtTime(!muted?level:0,audio.currentTime,.075)
+ // The HTML media fallback needs its own volume envelope on mobile.
+ for(const voice of voices)if(voice.src.media)voice.src.media.volume=voice.base*level
+ if(muted||motionLevel<.025){stopVoices();return}
  steady=v>.105?steady+dt:0
- if(!bed&&steady>.72&&!blocked)bed=play(2,.001)
- if(bed){let vol=Math.min(.23,v*.16);if(bed.g)bed.g.gain.setTargetAtTime(vol,audio.currentTime,.2);else bed.src.media.volume=vol;if(v<.025){bed.src.stop();bed=null}}
+ if(!bed&&steady>.65&&!blocked)bed=play(2,.16)
 }
 
 const order=[18,10,6,7,12,2,11,0,4,35,3,16,20,5,21,15,29,1,22,8,19,36,13,17,14,9,30,23,28,25,32,24,27,31,26,33,34]
@@ -293,6 +305,7 @@ function toggleDock(){
  dock.animate([{transform:'scale(.88)',opacity:.72},{transform:'scale(1)',opacity:1}],{duration:320,easing:'ease-out'})
 }
 function studio(gift=false,seq={},reveal=false){
+ quiet()
  cancelDrag?.()
  const frameHTML='<div class="rig">'+pic(wood).replace('<img','<img class="wood"')+'<svg></svg></div>'
  if(gift){
@@ -314,12 +327,6 @@ function studio(gift=false,seq={},reveal=false){
  }
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
  const arrivals=reveal?levels.flatMap((row,j)=>row.map((v,k)=>({v,key:j+'-'+k}))).sort((a,b)=>a.v-b.v):[]
- if(reveal&&arrivals.length){
- const token=attempt
- Promise.race([openingSound,new Promise(resolve=>setTimeout(resolve,500))]).then(()=>{
- if(epoch===e&&version===rigVersion&&token===attempt)play(0,.45)
- })
- }
 
  if(gift)$('.message').textContent=note
  if(gift){showSound();if(audio)master.gain.value=muted?0:1}
@@ -367,9 +374,16 @@ function studio(gift=false,seq={},reveal=false){
  return {x,len,items,path,u:new Float64Array(N+1),v:new Float64Array(N+1)}
  })
  let prev,active=false
+ if(reveal&&!reduced){
+ active=true
+ for(const r of ropes){
+ r.last=performance.now()
+ for(let i=1;i<=N;i++)r.v[i]=w*.32*Math.sin(i/N*Math.PI)
+ }
+ }
  function pluck(r,n,strength){
  r.last=performance.now()
- if((gift||audition)&&!muted){active=true;hit(Math.abs(strength))}
+ if((gift||audition)&&!muted){active=true;motionLevel=Math.max(motionLevel,Math.abs(strength));hit(Math.abs(strength))}
  for(let i=1;i<=N;i++)r.v[i]+=w*2.35*strength*Math.exp(-((i-n)**2)/7)
  }
  function flick(p,tap){
@@ -390,7 +404,7 @@ function studio(gift=false,seq={},reveal=false){
  if(muted||p.pointerType==='mouse')return
  if(blocked||audio?.state!=='running'){
  unlock()
- if(blocked)play(0,.48)
+
  }
  }
  rig.onpointerdown=p=>flick(p,true);rig.onpointermove=p=>flick(p,false);rig.onpointerleave=()=>prev=null
@@ -437,7 +451,7 @@ function studio(gift=false,seq={},reveal=false){
  if((gift||audition)&&active&&speed>0)hit(speed*3/w)
  }
  }
- if((gift||audition)&&active&&!muted)sustain(energy*2,dt)
+ if((gift||audition)&&active)sustain(energy*2,dt)
  if(gift||!folded)requestAnimationFrame(frame)
  }frame(then)
 }
