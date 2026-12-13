@@ -2,6 +2,12 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "buildCommand": "",
-  "installCommand": "",
-  "outputDirectory": "dist"
+  "installCommand": "npm ci --ignore-scripts",
+  "outputDirectory": "dist",
+  "rewrites": [
+    {
+      "source": "/g/:id",
+      "destination": "/index.html"
+    }
+  ]
 }

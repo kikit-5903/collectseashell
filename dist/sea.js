@@ -126,7 +126,7 @@ function toggleLang(){
 }
 const factor=i=>i>=31&&i<=34?.39:[7,8,13,17,5,16,23,25,27,29].includes(i)?.69:[6,11,18,12,21,3].includes(i)?1.12:[24,26,28,30,14].includes(i)?.81:.93
 const scatter=[18,32,6,7,12,2,24,10,5,11,28,0,34,4,35,23,3,16,20,8,21,31,15,29,1,22,25,19,36,13,17,14,9,30,27,33,26]
-let folded=false,rigVersion=0
+let folded=true,rigVersion=0
 const icon=d=>'<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="'+d+'"/></svg>'
 let cueStep=0,secondCue=2
 function showCue(){

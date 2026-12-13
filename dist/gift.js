@@ -75,23 +75,70 @@ function writeNote(){
  $('textarea').value=note;$('textarea').oninput=p=>note=p.target.value;dlg.showModal()
 }
 
-function shareGift(){
+let savingGift=false,lastShare='',shortStatus=''
+const homeURL=()=>location.protocol==='file:'?'https://www.collectseashell.space/':location.origin+'/'
+function longGiftURL(gift){
+ return homeURL()+'#gift='+btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(gift)))).replaceAll('+','-').replaceAll('/','_').replaceAll('=','')
+}
+async function shareGift(){
+ if(savingGift)return
  if(ink.length>400){dlg.querySelector('small').textContent=t('笔画太多，请清除后重新签名','Too many strokes. Please clear and sign again.');return}
-
- const base=location.protocol==='file:'?'https://seashells-by-the-sea.kyle-zhang3.chatgpt.site/':location.href.split('#')[0]
- const link=base+'#gift='+btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify([wood,lines,note,signature.trim(),levels,pack()])))).replaceAll('+','-').replaceAll('/','_').replaceAll('=','')
- dlg.innerHTML='<h2>'+t('送给你','For you')+'</h2><input readonly aria-label="'+t('礼物链接','Gift link')+'">'+btn(t('返回','Back'),'writeNote()')+btn(t('预览礼物','Preview gift'),'window.open($("input").value.replace("#gift=","#preview="))'.replaceAll('"','&quot;'))+btn(t('复制链接','Copy link'),'copyLink(this)','btn')+(navigator.share?btn(t('分享','Share'),'sendGift()'):'')
- $('input').value=link
+ const gift=[wood,lines.map(row=>[...row]),note,signature.trim(),levels.map(row=>[...row]),pack()]
+ const fallback=longGiftURL(gift)
+ savingGift=true
+ dlg.innerHTML='<h2>'+t('正在保存礼物','Saving your gift')+'</h2><p role="status">'+t('正在生成短链接…','Creating a short link…')+'</p>'
+ try{
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000)
+ let response
+ try{response=await fetch('/api/gifts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({gift}),signal:controller.signal})}finally{clearTimeout(timeout)}
+ if(!response.ok)throw Error()
+ const data=await response.json()
+ if(!/^[A-Za-z0-9_-]{22}$/.test(data.id))throw Error()
+ lastShare=homeURL()+'g/'+data.id
+ shortStatus=''
+ }catch{
+ lastShare=fallback
+ shortStatus=t('短链接暂时无法保存。下面是可直接分享的完整备用链接，礼物内容都在链接里。','Short-link saving is unavailable. This complete backup link includes your gift and is ready to share.')
+ }finally{savingGift=false}
+ showShare()
+}
+function previewGift(){
+ const url=new URL(lastShare)
+ if(url.pathname.startsWith('/g/'))url.searchParams.set('preview','1')
+ else url.hash=url.hash.replace('#gift=','#preview=')
+ window.open(url.href,'_blank','noopener')
+}
+function showShare(){
+ dlg.innerHTML='<h2>'+t('送给你','For you')+'</h2>'+(shortStatus?'<p class="save-warning" role="status"></p>':'')+'<input readonly aria-label="'+t('礼物链接','Gift link')+'">'+btn(t('返回','Back'),'writeNote()')+btn(t('预览礼物','Preview gift'),'previewGift()')+btn(t('复制链接','Copy link'),'copyLink(this)','btn')+(shortStatus?btn(t('重试短链接','Retry short link'),'shareGift()'):'')+(navigator.share?btn(t('分享','Share'),'sendGift()'):'')
+ $('input').value=lastShare
+ if(shortStatus)$('.save-warning').textContent=shortStatus
 }
 async function copyLink(el){let i=$('input');i.select();try{await navigator.clipboard.writeText(i.value);el.textContent=t('已复制','Copied')}catch{el.textContent=document.execCommand('copy')?t('已复制','Copied'):t('请手动复制','Select and copy')}}
 function sendGift(){navigator.share({title:t('海风送来的礼物','A gift from the sea'),url:$('input').value}).catch(()=>{})}
-function fresh(){history.replaceState(null,'',location.href.split('#')[0]);cueStep=0;lines=[[],[],[]];note='';ink=[];folded=false;signature='';levels=[[],[],[]];wood=39;beach()}
-function start(){
+function fresh(){history.replaceState(null,'',homeURL());cueStep=0;lines=[[],[],[]];note='';ink=[];folded=true;signature='';levels=[[],[],[]];wood=39;beach()}
+let loadGeneration=0
+async function start(){
+ const generation=++loadGeneration
  dlg.close()
- audition=true;preview=location.hash.startsWith('#preview=');muted=false;blocked=false
- if(preview||location.hash.startsWith('#gift=')){
+ audition=true;preview=location.hash.startsWith('#preview=')||new URLSearchParams(location.search).has('preview');muted=false;blocked=false
+ const shortID=location.pathname.match(/^\/g\/([A-Za-z0-9_-]{22})\/?$/)?.[1]
+ let stored
+ if(shortID){
+ reset('loading','<div class="center"><img class="spin" src="38.webp" alt=""></div>')
  try{
- let [color,arr,msg,by,heights,strokes]=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(location.hash.slice(preview?9:6).replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0))))
+ const response=await fetch('/api/gifts?id='+shortID,{signal:AbortSignal.timeout(15000)})
+ if(!response.ok)throw Error()
+ stored=(await response.json()).gift
+ if(generation!==loadGeneration)return
+ }catch{
+ if(generation!==loadGeneration)return
+ reset('cover','<div class="center"><div><p>'+t('礼物暂时无法读取，请稍后重试。链接没有被删除。','Your gift could not be loaded. Please try again shortly.')+'</p>'+btn(t('重试','Retry'),'start()','btn')+btn(t('制作自己的风铃','Make your own chime'),'fresh()')+'</div></div>')
+ return
+ }
+ }
+ if(stored||preview||location.hash.startsWith('#gift=')){
+ try{
+ let [color,arr,msg,by,heights,strokes]=stored||JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(location.hash.slice(location.hash.startsWith('#preview=')?9:6).replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0))))
  if(![39,40].includes(color)||typeof msg!=='string'||msg.length>240||!Array.isArray(arr)||arr.length!==3||!arr.every(a=>Array.isArray(a)&&a.length<=30&&a.every(i=>Number.isInteger(i)&&i>=0&&i<=36)))throw Error()
  if(arr.flat().length>30)throw Error()
  signature=typeof by==='string'?by.slice(0,36):''
@@ -111,4 +158,4 @@ let delay
 window.onresize=()=>{clearTimeout(delay);delay=setTimeout(()=>{if(dlg.open)return;if(mode==='scene')beach();else if($('.rig'))studio(mode==='gift')},180)}
 let preload=[...order,39,40].map(i=>{let im=new Image;im.src=i+'.webp';return im.decode().catch(()=>{})})
 let sand=new Image();sand.src='sand.png';preload.push(sand.decode().catch(()=>{}))
-if(/^#(gift|preview)=/.test(location.hash))start();else Promise.all([Promise.all(preload),new Promise(r=>setTimeout(r,1350))]).then(start)
+if(location.pathname.startsWith('/g/')||/^#(gift|preview)=/.test(location.hash))start();else Promise.all([Promise.all(preload),new Promise(r=>setTimeout(r,1350))]).then(start)
