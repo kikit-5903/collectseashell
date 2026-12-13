@@ -88,7 +88,7 @@ function sendGift(){navigator.share({title:t('海风送来的礼物','A gift fro
 function fresh(){history.replaceState(null,'',location.href.split('#')[0]);cueStep=0;lines=[[],[],[]];note='';ink=[];folded=false;signature='';levels=[[],[],[]];wood=39;beach()}
 function start(){
  dlg.close()
- audition=false;preview=location.hash.startsWith('#preview=');muted=false;blocked=false
+ audition=true;preview=location.hash.startsWith('#preview=');muted=false;blocked=false
  if(preview||location.hash.startsWith('#gift=')){
  try{
  let [color,arr,msg,by,heights,strokes]=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(location.hash.slice(preview?9:6).replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0))))

@@ -1,5 +1,5 @@
 const $=q=>document.querySelector(q),main=$('main'),dlg=$('dialog'),pic=i=>'<img draggable="false" src="'+i+'.webp">',btn=(t,f,c='')=>'<button class="'+c+'" onclick="'+f+'">'+t+'</button>'
-let audition=false,preview=false,lines=[[],[],[]],wood=39,note='',muted=false,mode='',epoch=0
+let audition=true,preview=false,lines=[[],[],[]],wood=39,note='',muted=false,mode='',epoch=0
 const total=()=>lines.flat().length
 function reset(m,html){
  cancelDrag?.()
