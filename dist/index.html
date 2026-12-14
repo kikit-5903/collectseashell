@@ -1,4 +1,16 @@
-<!doctype html><html lang="zh"><meta charset="utf-8"><base href="/"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="preload" href="sand.png" as="image"><title>Seashells by the Sea</title><link rel="icon" href="38.webp">
+<!doctype html><html lang="zh"><meta charset="utf-8"><base href="/"><meta name="referrer" content="strict-origin">
+<script>
+  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+  // Keep gift IDs, legacy payloads and query parameters out of analytics.
+  window.va('beforeSend', function (event) {
+    const url = new URL(event.url, location.origin);
+    if (url.searchParams.has('preview') || url.hash.startsWith('#preview=')) return null;
+    const gift = url.pathname.startsWith('/g/') || url.hash.startsWith('#gift=');
+    return { ...event, url: location.origin + (gift ? '/gift' : '/') };
+  });
+</script>
+<script defer src="/_vercel/insights/script.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="preload" href="sand.png" as="image"><title>Seashells by the Sea</title><link rel="icon" href="38.webp">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;background:#ffe7c1;color:#123da5;font:16px Georgia,serif;text-align:center;user-select:none}main{height:100dvh;min-height:490px;position:relative;overflow:hidden}button,input,textarea{font:inherit;color:inherit}button{background:none;border:0;cursor:pointer;padding:0;touch-action:manipulation}img{pointer-events:none;max-width:100%}button:hover{filter:brightness(1.09)}.scene{background:url(shore.webp) center/100% 100%;color:#fff1cf;touch-action:none}header{position:absolute;inset:3.4% 3.4% auto;display:flex;align-items:center;gap:10px;z-index:5}header>:first-child{margin-right:auto}header button,.btn,.tray{font:500 15px Arial,sans-serif}.btn,.tray{border-radius:50px;background:#133da5;color:#fff2d7;padding:14px 23px}.scene .btn{background:#fff0cf;color:#113891}.count{display:flex;align-items:center;gap:9px;font:italic 24px Georgia}.count img{width:39px;filter:brightness(0) invert(94%) sepia(24%)}.sound{border:1px solid;border-radius:50%;width:42px;height:42px;display:grid;place-items:center}h1,h2{font:italic 500 clamp(55px,min(8.3vw,12vh),160px)/1 Georgia;letter-spacing:-.055em;margin:0}.headline{position:absolute;top:14%;transform:translateY(-40%);width:100%;pointer-events:none}.headline p{font:16px Arial;margin:1.7vh 0 0;letter-spacing:.03em;text-shadow:0 1px 5px #154499}
 .pick,.fly{position:absolute;transform:translate(-50%,-50%) rotate(var(--a));width:var(--w);aspect-ratio:1;transition:scale .25s;transform-origin:0 0}.pick img,.fly{width:100%;height:100%;object-fit:contain;filter:drop-shadow(2px 5px 3px #76401844)}.pick:hover{scale:1.13}.pick:disabled{scale:0}.fly{width:var(--w);height:auto;max-height:var(--w);pointer-events:none;z-index:9}canvas{position:absolute;inset:0;pointer-events:none}.foot{position:absolute;bottom:3%;left:50%;transform:translateX(-50%);color:#143d9d;font-style:italic;font-size:18px;white-space:nowrap;border-bottom:1px solid;padding:5px}
